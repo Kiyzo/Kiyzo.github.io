@@ -1,3 +1,5 @@
+import { canBurst, envelope } from '../core/burst';
+import type { Palette } from '../core/presets';
 import type { PerfMode, RendererMode, SignalState } from '../core/types';
 import noiseFrag from './noise.frag.glsl?raw';
 import crtFrag from './crt.frag.glsl?raw';
@@ -56,6 +58,7 @@ interface ProgramB {
   uPalette: WebGLUniformLocation | null;
   uReduced: WebGLUniformLocation | null;
   uRes: WebGLUniformLocation | null;
+  uTime: WebGLUniformLocation | null;
 }
 
 interface Resources {
@@ -70,6 +73,8 @@ export interface Renderer {
   fps(): number;
   layers(): number;
   qualityLabel(): 'AUTO' | 'LOW';
+  setPalette(palette: Palette): void;
+  pulse(): void;
   resize(): void;
   render(timeSec: number, state: SignalState): void;
   burst(): void;
@@ -120,7 +125,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   let emaFrameMs = 16.7;
   let lastFrame = 0;
   let lastBurst = -10_000;
-  let burstEnd = -10_000;
+  let burstStart = -10_000;
+  let pulseStart = -10_000;
+  let palette: Palette = [[0.027, 0.031, 0.043], [0.10, 0.12, 0.17], [1, 0.416, 0]];
   let lost = false;
   let disposed = false;
   let frames = 0;
@@ -162,6 +169,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         uPalette: gl.getUniformLocation(pb, 'uPalette[0]'),
         uReduced: gl.getUniformLocation(pb, 'uReduced'),
         uRes: gl.getUniformLocation(pb, 'uRes'),
+        uTime: gl.getUniformLocation(pb, 'uTime'),
       },
       fbo,
       texture,
@@ -203,7 +211,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         quadLoc = gl1.getAttribLocation(program, 'aPos');
         resources = {
           a: { program, uRes: gl1.getUniformLocation(program, 'uRes'), uTime: gl1.getUniformLocation(program, 'uTime'), uWeight: null, uScale: null, uOffset: null, uLayers: null },
-          b: { program, uNoise: null, uSignal: null, uBurst: null, uPalette: null, uReduced: null, uRes: null },
+          b: { program, uNoise: null, uSignal: null, uBurst: null, uPalette: null, uReduced: null, uRes: null, uTime: null },
           fbo: null as unknown as WebGLFramebuffer,
           texture: null as unknown as WebGLTexture,
         };
@@ -278,8 +286,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     staticDrawn = quality.staticFrame;
 
     const signal = Math.max(0, Math.min(1, state.signal / 100));
-    const burst = Math.min(1, Math.max(0, (burstEnd - now) / 300));
+    const burst = Math.max(envelope(now, burstStart), envelope(now, pulseStart) * 0.6);
     const reducedValue = reduced.matches ? 1 : 0;
+    const renderTime = reduced.matches ? 0 : timeSec;
 
     if (gl2) {
       const { a, b } = resources;
@@ -287,9 +296,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       gl2.viewport(0, 0, rtWidth, rtHeight);
       gl2.useProgram(a.program);
       if (a.uRes) gl2.uniform2f(a.uRes, rtWidth, rtHeight);
-      setU(gl2, a.uTime, timeSec);
+      setU(gl2, a.uTime, renderTime);
       if (a.uWeight) gl2.uniform3f(a.uWeight, state.weights.random, state.weights.perlin, state.weights.voronoi);
-      if (a.uScale) gl2.uniform3f(a.uScale, state.scale[0], state.scale[1], state.scale[2]);
+      if (a.uScale) gl2.uniform3f(a.uScale, state.scale[0] * state.overlay, state.scale[1] * state.overlay, state.scale[2] * state.overlay);
       if (a.uOffset) gl2.uniform2f(a.uOffset, state.offset[0], state.offset[1]);
       if (a.uLayers) gl2.uniform1i(a.uLayers, quality.layers);
       gl2.drawArrays(gl2.TRIANGLES, 0, 3);
@@ -302,9 +311,16 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       if (b.uNoise) gl2.uniform1i(b.uNoise, 0);
       setU(gl2, b.uSignal, signal);
       setU(gl2, b.uBurst, burst * (1 - reducedValue));
-      if (b.uPalette) gl2.uniform3fv(b.uPalette, new Float32Array([0.027, 0.031, 0.043, 0.06, 0.07, 0.09, 1, 0.416, 0]));
+      if (b.uPalette) {
+        gl2.uniform3fv(b.uPalette, new Float32Array([
+          palette[0][0], palette[0][1], palette[0][2],
+          palette[1][0], palette[1][1], palette[1][2],
+          palette[2][0], palette[2][1], palette[2][2],
+        ]));
+      }
       setU(gl2, b.uReduced, reducedValue);
       if (b.uRes) gl2.uniform2f(b.uRes, canvas.width, canvas.height);
+      setU(gl2, b.uTime, renderTime);
       gl2.drawArrays(gl2.TRIANGLES, 0, 3);
     } else if (gl1) {
       gl1.viewport(0, 0, canvas.width, canvas.height);
@@ -313,7 +329,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       gl1.enableVertexAttribArray(quadLoc);
       gl1.vertexAttribPointer(quadLoc, 2, gl1.FLOAT, false, 0, 0);
       if (resources.a.uRes) gl1.uniform2f(resources.a.uRes, canvas.width, canvas.height);
-      setU(gl1, resources.a.uTime, timeSec);
+      setU(gl1, resources.a.uTime, renderTime);
       gl1.drawArrays(gl1.TRIANGLE_STRIP, 0, 4);
     }
   }
@@ -339,14 +355,20 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     fps: () => emaFps,
     layers: () => quality.layers,
     qualityLabel: () => quality.label,
+    setPalette: (next: Palette) => {
+      palette = next;
+    },
+    pulse: () => {
+      if (reduced.matches) return;
+      pulseStart = performance.now();
+    },
     resize,
     render,
     burst: () => {
-      if (reduced.matches) return;
       const now = performance.now();
-      if (now - lastBurst < 2000) return;
+      if (!canBurst(now, lastBurst, reduced.matches)) return;
       lastBurst = now;
-      burstEnd = now + 300;
+      burstStart = now;
     },
     dispose: () => {
       disposed = true;
