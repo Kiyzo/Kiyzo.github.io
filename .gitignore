@@ -6,3 +6,5 @@ public/data/
 *.log
 __pycache__/
 *.pyc
+test-results/
+playwright-report/
