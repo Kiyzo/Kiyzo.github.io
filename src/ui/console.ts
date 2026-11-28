@@ -47,7 +47,13 @@ function manualChange(change: Partial<SignalState>): void {
 
 let deps: ConsoleDeps;
 
-function setChannel(index: number, announce = true): void {
+type HistoryMode = 'push' | 'none';
+
+function channelUrl(index: number): string {
+  return index === 0 ? '/' : `/${CHANNELS[index] ?? 'signal'}/`;
+}
+
+function setChannel(index: number, announce = true, mode: HistoryMode = 'push'): void {
   const count = CHANNELS.length;
   const target = ((index % count) + count) % count;
   for (let i = 0; i < count; i++) {
@@ -58,8 +64,18 @@ function setChannel(index: number, announce = true): void {
   const name = RU.channels[target] ?? '';
   const announcer = byId('channel-announcer');
   if (announcer && announce) announcer.textContent = `КАНАЛ ${String(target).padStart(2, '0')}: ${name}`;
-  history.replaceState(null, '', `#${CHANNELS[target] ?? 'signal'}`);
+  if (mode === 'push') history.pushState({ signalChannel: target }, '', channelUrl(target));
   deps.renderer.pulse();
+}
+
+function channelFromLocation(): number {
+  const segments = location.pathname.split('/').filter(Boolean);
+  const segment = segments[segments.length - 1] ?? '';
+  const byPath = CHANNELS.indexOf(segment as (typeof CHANNELS)[number]);
+  if (byPath >= 0) return byPath;
+  // Legacy deep links such as /#missions keep working.
+  const byHash = CHANNELS.indexOf(location.hash.slice(1) as (typeof CHANNELS)[number]);
+  return byHash >= 0 ? byHash : 0;
 }
 
 function chooseWeight(kind: 'random' | 'perlin' | 'voronoi'): void {
@@ -195,14 +211,13 @@ export function initConsole(options: ConsoleDeps): void {
     }
   });
 
-  window.addEventListener('hashchange', () => {
-    const index = CHANNELS.indexOf(location.hash.slice(1) as (typeof CHANNELS)[number]);
-    if (index >= 0) setChannel(index, false);
-  });
+  byId('btn-back')?.addEventListener('click', () => history.back());
+
+  window.addEventListener('hashchange', () => setChannel(channelFromLocation(), false, 'none'));
+  window.addEventListener('popstate', () => setChannel(channelFromLocation(), false, 'none'));
 
   subscribe(syncUi);
-  const fromHash = CHANNELS.indexOf(location.hash.slice(1) as (typeof CHANNELS)[number]);
-  setChannel(fromHash >= 0 ? fromHash : getState().channel, false);
+  setChannel(channelFromLocation(), false, 'none');
   deps.renderer.setPalette(BASE_PARAMS.palette);
 }
 

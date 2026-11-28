@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KIYZO // SIGNAL — пульт дальней связи</title>
+  <meta name="description" content="Космический пульт дальней связи: процедурный шум, CRT-искажения и только проверенные факты о проектах студии Phobia Forge.">
+  <link rel="canonical" href="https://kiyzo.github.io/comms/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KIYZO // SIGNAL">
+  <meta property="og:description" content="Пульт дальней связи: сигнал из шума.">
+  <meta property="og:image" content="https://kiyzo.github.io/og.png">
+  <meta name="robots" content="index, follow">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Person","name":"Kiyzo","sameAs":["https://github.com/Kiyzo","https://phobiaforge.ru"]}
+  </script>
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <a class="skip-link" href="#signal">Перейти к содержимому</a>
+  <canvas id="signal-canvas" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <header class="led-bar" id="led-panel">
+      <span class="brand">KIYZO // SIGNAL</span>
+      <button id="btn-back" class="led-back" type="button">◀ НАЗАД</button>
+      <span class="led">FPS <b id="led-fps">--</b></span>
+      <span class="led">LAYERS <b id="led-layers">--</b></span>
+      <span class="led">PERF <b id="led-perf">AUTO</b></span>
+      <span class="led">SYNC <b id="led-sync">--</b></span>
+      <span class="led">BUILD <b id="led-build">--</b></span>
+      <span class="led">UPTIME <b id="led-uptime">0s</b></span>
+    </header>
+
+    <p id="channel-announcer" class="sr-only" aria-live="polite"></p>
+
+    <main id="main">
+      <section id="signal" class="channel is-active" aria-labelledby="signal-title">
+        <div class="hero">
+          <p class="eyebrow">CH 00 // ПУЛЬТ ДАЛЬНЕЙ СВЯЗИ</p>
+          <h1 id="signal-title">KIYZO // SIGNAL</h1>
+          <div class="hero-lines">
+            <p>VOID — процедурный космос.</p>
+            <p>SIGNAL — срыв ленты.</p>
+            <p>REAL — только проверенные факты.</p>
+          </div>
+          <p class="who">КТО ТЫ: оператор. Приём ведётся из шума. Настрой прибор — и реальность станет чище.</p>
+        </div>
+
+        <div class="console" role="group" aria-label="Пульт управления сигналом">
+          <div class="control control--wide">
+            <label for="signal-range">SIGNAL QUALITY <output id="signal-value" for="signal-range">35%</output></label>
+            <input id="signal-range" type="range" min="0" max="100" step="1" value="35">
+          </div>
+
+          <fieldset class="control">
+            <legend>NOISE LAYER</legend>
+            <div class="btn-row">
+              <button id="btn-random" type="button" aria-pressed="true">RANDOM</button>
+              <button id="btn-perlin" type="button" aria-pressed="true">PERLIN</button>
+              <button id="btn-voronoi" type="button" aria-pressed="true">VORONOI</button>
+            </div>
+          </fieldset>
+
+          <div class="control">
+            <span class="control-label">NOISE SCALE <b id="scale-value">1.00</b></span>
+            <div class="btn-row">
+              <button id="btn-scale-down" type="button" aria-label="Уменьшить масштаб шума">[ − ]</button>
+              <button id="btn-scale-up" type="button" aria-label="Увеличить масштаб шума">[ + ]</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <span class="control-label">OVERLAY SIZE <b id="overlay-value">1.00</b></span>
+            <div class="btn-row">
+              <button id="btn-overlay-down" type="button" aria-label="Уменьшить оверлей">[ − ]</button>
+              <button id="btn-overlay-up" type="button" aria-label="Увеличить оверлей">[ + ]</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <span class="control-label">PRESET</span>
+            <button id="btn-preset" type="button">ЗАПУСТИТЬ / СБРОС</button>
+          </div>
+
+          <div class="control">
+            <span class="control-label">PERF</span>
+            <button id="btn-perf" type="button">AUTO</button>
+          </div>
+
+          <div class="control">
+            <span class="control-label">GLITCH BURST</span>
+            <button id="btn-burst" type="button">ПРОВЕСТИ СРЫВ</button>
+          </div>
+
+          <div class="control">
+            <span class="control-label">AUDIO</span>
+            <button id="btn-audio" type="button">AUDIO: OFF ▸ включить</button>
+          </div>
+
+          <div class="control control--nav">
+            <span class="control-label">CHANNEL</span>
+            <div class="btn-row">
+              <button id="btn-channel-prev" type="button" aria-label="Предыдущий канал">◀</button>
+              <button id="btn-channel-next" type="button" aria-label="Следующий канал">▶</button>
+            </div>
+          </div>
+
+          <div class="control control--nav">
+            <span class="control-label">MANUAL</span>
+            <a class="button-link" href="/manual/" id="btn-manual">ОТКРЫТЬ</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="log" class="channel" aria-labelledby="log-title" hidden>
+        <h2 id="log-title">CH 01 // HISTORY</h2>
+        <ol id="history-list" class="timeline"></ol>
+        <div id="telemetry-block" class="fact-block"></div>
+      </section>
+
+      <section id="missions" class="channel" aria-labelledby="missions-title" hidden>
+        <h2 id="missions-title">CH 02 // PROJECTS</h2>
+        <div id="projects-list" class="cards"></div>
+      </section>
+
+      <section id="tools" class="channel" aria-labelledby="tools-title" hidden>
+        <h2 id="tools-title">CH 03 // INSTRUMENTS</h2>
+        <div id="tools-list" class="cards"></div>
+        <p class="fact"><a href="https://kiyzo.github.io/orm-packer/" rel="noopener noreferrer">Веб-версия ORM Packer ↗</a></p>
+      </section>
+
+      <section id="comms" class="channel" aria-labelledby="comms-title" hidden>
+        <h2 id="comms-title">CH 04 // СВЯЗЬ</h2>
+        <ul class="cards">
+          <li class="card"><a href="https://github.com/Kiyzo" rel="noopener noreferrer">GITHUB ↗</a></li>
+          <li class="card"><a href="mailto:contact@phobiaforge.ru">contact@phobiaforge.ru</a></li>
+          <li class="card"><a href="https://phobiaforge.ru" rel="noopener noreferrer">phobiaforge.ru ↗</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a href="https://phobiaforge.ru" rel="noopener noreferrer">phobiaforge.ru ↗</a>
+      <span>Данные и медиа: phobiaforge.ru</span>
+      <span>404: sleep schedule not found</span>
+      <a href="/manual/">SERVICE MANUAL</a>
+    </footer>
+  </div>
+
+  <div id="deep-signal" class="overlay" hidden role="dialog" aria-label="DEEP SIGNAL" aria-modal="true">
+    <div class="overlay__panel">
+      <h2>DEEP SIGNAL</h2>
+      <p>Сырая телеметрия и счётчик кодов.</p>
+      <pre id="deep-signal-data">—</pre>
+      <p>D20: <b>20</b></p>
+      <button id="deep-close" type="button">ЗАКРЫТЬ (ESC)</button>
+    </div>
+  </div>
+
+  <div id="secret-overlay" class="overlay" hidden role="status" aria-live="polite">
+    <div class="overlay__panel">
+      <h2 id="secret-title">—</h2>
+      <p id="secret-text">—</p>
+      <button id="secret-close" type="button">ЗАКРЫТЬ (ESC)</button>
+    </div>
+  </div>
+
+  <div id="dpad" class="dpad" hidden aria-label="Служебная клавиатура">
+    <button type="button" data-token="ArrowUp" aria-label="Вверх">↑</button>
+    <button type="button" data-token="ArrowDown" aria-label="Вниз">↓</button>
+    <button type="button" data-token="ArrowLeft" aria-label="Влево">←</button>
+    <button type="button" data-token="ArrowRight" aria-label="Вправо">→</button>
+    <button type="button" data-token="KeyB">B</button>
+    <button type="button" data-token="KeyA">A</button>
+    <button type="button" data-token="KeyD">D</button>
+    <button type="button" data-token="KeyO">O</button>
+    <button type="button" data-token="KeyT">T</button>
+    <button type="button" data-token="KeyR">R</button>
+    <button type="button" data-token="KeyE">E</button>
+    <button type="button" data-token="KeyW">W</button>
+    <button type="button" data-token="KeyI">I</button>
+    <button type="button" data-token="KeyN">N</button>
+    <button type="button" data-token="KeyC">C</button>
+    <button type="button" data-token="KeyF">F</button>
+    <button type="button" data-token="KeyS">S</button>
+    <button type="button" data-token="KeyL">L</button>
+    <button type="button" data-token="KeyP">P</button>
+    <button type="button" data-token="KeyM">M</button>
+  </div>
+</body>
+</html>

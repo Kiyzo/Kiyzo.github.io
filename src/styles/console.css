@@ -79,6 +79,7 @@ html.no-webgl #signal-canvas {
   color: var(--amber);
   margin-right: auto;
 }
+.led-back { min-height: 26px; padding: 3px 8px; font-size: 10px; }
 .led { color: var(--dim); }
 .led b { color: var(--text); font-weight: 700; }
 

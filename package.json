@@ -7,7 +7,9 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "predev": "node scripts/gen-routes.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/gen-routes.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
