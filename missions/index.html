@@ -108,6 +108,11 @@
           </div>
 
           <div class="control control--nav">
+            <span class="control-label">ACHIEVEMENTS</span>
+            <button id="btn-achievements" type="button">ПОСМОТРЕТЬ</button>
+          </div>
+
+          <div class="control control--nav">
             <span class="control-label">MANUAL</span>
             <a class="button-link" href="/manual/" id="btn-manual">ОТКРЫТЬ</a>
           </div>
@@ -166,6 +171,16 @@
       <button id="secret-close" type="button">ЗАКРЫТЬ (ESC)</button>
     </div>
   </div>
+
+  <div id="achievements-overlay" class="overlay" hidden role="dialog" aria-label="Ачивки" aria-modal="true">
+    <div class="overlay__panel">
+      <h2>АЧИВКИ</h2>
+      <div id="achievements-list"></div>
+      <button id="achievements-close" type="button">ЗАКРЫТЬ (ESC)</button>
+    </div>
+  </div>
+
+  <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
 
   <div id="dpad" class="dpad" hidden aria-label="Служебная клавиатура">
     <button type="button" data-token="ArrowUp" aria-label="Вверх">↑</button>

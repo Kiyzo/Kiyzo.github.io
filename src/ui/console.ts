@@ -3,6 +3,8 @@ import { BASE_PARAMS, DEEP_PARAMS, TRANSITION_MS, interpolateParams, type NoiseP
 import { RU } from '../core/strings.ru';
 import type { PerfMode, SignalState } from '../core/types';
 import type { Renderer } from '../gfx/renderer';
+import { AUTO_NOISE_MS, USER_HOLD_MS, dominantKind, isHeld, nextKind, type NoiseKind } from '../core/noise-cycle';
+import { renderAchievements } from './achievements-view';
 
 const CHANNELS = ['signal', 'log', 'missions', 'tools', 'comms'] as const;
 const PERF_MODES: PerfMode[] = ['auto', 'low', 'high'];
@@ -14,6 +16,7 @@ export interface ConsoleDeps {
 
 let transition: { from: NoiseParams; to: NoiseParams; start: number } | null = null;
 let activePreset = false;
+let noiseHoldUntil = 0;
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -78,8 +81,22 @@ function channelFromLocation(): number {
   return byHash >= 0 ? byHash : 0;
 }
 
-function chooseWeight(kind: 'random' | 'perlin' | 'voronoi'): void {
-  manualChange({ weights: { random: kind === 'random' ? 1 : 0, perlin: kind === 'perlin' ? 1 : 0, voronoi: kind === 'voronoi' ? 1 : 0 } });
+function weightsFor(kind: NoiseKind) {
+  return { random: kind === 'random' ? 1 : 0, perlin: kind === 'perlin' ? 1 : 0, voronoi: kind === 'voronoi' ? 1 : 0 };
+}
+
+function chooseWeight(kind: NoiseKind): void {
+  noiseHoldUntil = performance.now() + USER_HOLD_MS;
+  manualChange({ weights: weightsFor(kind) });
+}
+
+/** Automatic switch: 3 s normally, postponed for 20 s after a manual choice. */
+function autoNoise(): void {
+  if (transition || activePreset || isHeld(noiseHoldUntil, performance.now())) return;
+  const state = getState();
+  const kind = nextKind(dominantKind(state.weights));
+  patch({ weights: weightsFor(kind) });
+  syncUi();
 }
 
 function changeScale(delta: number): void {
@@ -112,7 +129,7 @@ function cyclePerf(): void {
 }
 
 function closeOverlays(): void {
-  for (const id of ['deep-signal', 'secret-overlay', 'dpad']) {
+  for (const id of ['deep-signal', 'secret-overlay', 'achievements-overlay', 'dpad']) {
     const overlay = byId(id);
     if (overlay) overlay.hidden = true;
   }
@@ -154,6 +171,14 @@ export function initConsole(options: ConsoleDeps): void {
   byId('btn-channel-next')?.addEventListener('click', () => setChannel(getState().channel + 1));
   byId('deep-close')?.addEventListener('click', closeOverlays);
   byId('secret-close')?.addEventListener('click', closeOverlays);
+  byId('achievements-close')?.addEventListener('click', closeOverlays);
+  byId('btn-achievements')?.addEventListener('click', () => {
+    const list = byId('achievements-list');
+    const overlay = byId('achievements-overlay');
+    if (list) renderAchievements(list);
+    if (overlay) overlay.hidden = false;
+  });
+  window.setInterval(autoNoise, AUTO_NOISE_MS);
 
   window.addEventListener('keydown', (event) => {
     const target = event.target as HTMLElement | null;

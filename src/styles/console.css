@@ -260,6 +260,24 @@ h3 { margin: 0 0 8px; font-size: 17px; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(90vw, 520px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--amber);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

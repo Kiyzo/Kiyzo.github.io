@@ -1,5 +1,6 @@
 import './styles/tokens.css';
 import './styles/console.css';
+import './styles/achievements.css';
 import { getState, patch } from './core/store';
 import { isStale, loadTelemetry, telemetry, telemetryAgeMin } from './core/telemetry';
 import { RU } from './core/strings.ru';
@@ -21,6 +22,18 @@ const audio = createAudioEngine();
 const startedAt = performance.now();
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const toast = document.querySelector<HTMLElement>('#toast');
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+function showToast(text: string): void {
+  if (!toast) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  if (toastTimer !== null) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (toast) toast.hidden = true;
+  }, 2600);
+}
+
 const matcher = new Matcher(CODES, (code) => {
   applyCode(code, {
     renderer,
@@ -30,6 +43,7 @@ const matcher = new Matcher(CODES, (code) => {
     reduced,
   });
   audio.click();
+  showToast(`АЧИВКА: ${code.achievement}`);
 });
 
 initConsole({ renderer, onToken: (token) => matcher.push(token) });
