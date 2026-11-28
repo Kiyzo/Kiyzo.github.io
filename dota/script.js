@@ -15,6 +15,12 @@
     if (label) label.textContent = 'Нет данных';
   }
 
+  function pointsLabel(n) {
+    var mod10 = n % 10, mod100 = n % 100;
+    var word = mod10 === 1 && mod100 !== 11 ? 'точка' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) ? 'точки' : 'точек';
+    return 'ПИК (наш замер, ' + n + ' ' + word + ')';
+  }
+
   function show(data) {
     if (!data || typeof data.dota !== 'object' || data.dota === null) return lost();
     if (Date.now() - Date.parse(data.generatedAt) > STALE_MS) return lost();
@@ -26,7 +32,7 @@
     if (peak) peak.textContent = typeof dota.peakMeasured === 'number' ? format.format(dota.peakMeasured) : 'SIGNAL LOST';
     if (label) {
       var samples = typeof dota.samples === 'number' ? dota.samples : 0;
-      label.textContent = 'ПИК (наш замер, ' + samples + ' точек)';
+      label.textContent = pointsLabel(samples);
     }
   }
 

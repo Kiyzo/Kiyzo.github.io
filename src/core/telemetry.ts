@@ -37,7 +37,8 @@ export function isStale(now = Date.now()): boolean {
 
 export async function loadTelemetry(): Promise<Telemetry | null> {
   try {
-    const response = await fetch(`/data/telemetry.json?v=${cached?.buildId ?? 'dev'}`);
+    const version = import.meta.env.DEV ? String(Date.now()) : (import.meta.env.VITE_BUILD_ID ?? 'prod');
+    const response = await fetch(`/data/telemetry.json?v=${version}`, { cache: 'no-store' });
     if (!response.ok) return null;
     const parsed = telemetrySchema.safeParse(await response.json());
     if (!parsed.success) return null;

@@ -19,6 +19,11 @@ export const RU = {
   footerCredit: 'Данные и медиа: phobiaforge.ru',
   footerSleep: '404: sleep schedule not found',
   noData: 'Нет данных',
-  peak: (n: number) => `ПИК (наш замер, ${n} точек)`,
+  peak: (n: number) => {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    const word = mod10 === 1 && mod100 !== 11 ? 'точка' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'точки' : 'точек';
+    return `ПИК (наш замер, ${n} ${word})`;
+  },
   syncAgo: (min: number) => `SYNC ${min}m ago`,
 } as const;
