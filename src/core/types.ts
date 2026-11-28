@@ -6,6 +6,8 @@ export interface MediaRef {
   alt: string;
   bytes: number;
   sha256: string;
+  width?: number;
+  height?: number;
 }
 
 export interface StudioProject {

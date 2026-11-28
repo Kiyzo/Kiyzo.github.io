@@ -6,6 +6,7 @@ import { RU } from './core/strings.ru';
 import { installDebugBridge } from './dev/debug';
 import { createRenderer } from './gfx/renderer';
 import { initConsole, updateConsole } from './ui/console';
+import { renderChannels, studioArchive } from './ui/channels';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#signal-canvas');
 if (!canvas) throw new Error('Signal canvas is missing');
@@ -14,6 +15,7 @@ const renderer = createRenderer(canvas);
 const startedAt = performance.now();
 
 initConsole({ renderer });
+renderChannels();
 
 const ledFps = document.querySelector<HTMLElement>('#led-fps');
 const ledLayers = document.querySelector<HTMLElement>('#led-layers');
@@ -29,7 +31,8 @@ function paintLeds(): void {
   if (ledBuild) ledBuild.textContent = telemetry()?.buildId ?? 'LOCAL';
   if (ledUptime) ledUptime.textContent = `${Math.floor((performance.now() - startedAt) / 1000)}s`;
   if (ledSync) {
-    if (!telemetry() || isStale()) ledSync.textContent = RU.signalLost;
+    if (studioArchive()) ledSync.textContent = RU.archive;
+    else if (!telemetry() || isStale()) ledSync.textContent = RU.signalLost;
     else ledSync.textContent = RU.syncAgo(telemetryAgeMin());
   }
 }
@@ -46,7 +49,10 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-void loadTelemetry().then(() => paintLeds());
+void loadTelemetry().then(() => {
+  renderChannels();
+  paintLeds();
+});
 
 installDebugBridge({
   mode: () => renderer.mode(),

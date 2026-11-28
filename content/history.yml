@@ -1,0 +1,20 @@
+- date: 2019-03-11
+  title: GitHub-аккаунт создан
+  detail: Начало публичной истории.
+  source: https://api.github.com/users/Kiyzo
+- date: 2024-11-29
+  title: Репозиторий профиля создан
+  detail: Kiyzo/Kiyzo.
+  source: https://api.github.com/repos/Kiyzo/Kiyzo
+- date: 2026-01-02
+  title: Первая главная — Dota launcher
+  detail: Коммит ba941bb в Kiyzo.github.io.
+  source: https://api.github.com/repos/Kiyzo/Kiyzo.github.io/commits/ba941bb
+- date: 2026-11-24
+  title: noise-texture создан
+  detail: Релиз v1.
+  source: https://api.github.com/repos/Kiyzo/noise-texture
+- date: 2026-11-27
+  title: orm-packer создан
+  detail: Релиз v1.0.0, 3 ассета.
+  source: https://api.github.com/repos/Kiyzo/orm-packer

@@ -1,0 +1,8 @@
+- id: noise-texture
+  name: noise-texture
+  source: https://api.github.com/repos/Kiyzo/noise-texture/releases/latest
+  page: https://github.com/Kiyzo/noise-texture
+- id: orm-packer
+  name: ORM Packer
+  source: https://api.github.com/repos/Kiyzo/orm-packer/releases/latest
+  page: https://github.com/Kiyzo/orm-packer
