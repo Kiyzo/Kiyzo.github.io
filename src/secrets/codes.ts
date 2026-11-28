@@ -11,6 +11,6 @@ export const CODES: SecretCode[] = [
   { name: 'CAT', tokens: ['KeyC', 'KeyA', 'KeyT'], achievement: 'GOOD CAT' },
   { name: 'FORGE', tokens: ['KeyF', 'KeyO', 'KeyR', 'KeyG', 'KeyE'], achievement: 'WE FORGE FEAR' },
   { name: 'SLEEP', tokens: ['KeyS', 'KeyL', 'KeyE', 'KeyE', 'KeyP'], achievement: 'NIGHT SHIFT' },
-  { name: 'COFFEE', tokens: ['KeyC', 'KeyO', 'KeyF', 'KeyF', 'KeyE', 'KeyE'], achievement: 'WRONG FUEL' },
+  { name: 'ENERGY', tokens: ['KeyE', 'KeyN', 'KeyE', 'KeyR', 'KeyG', 'KeyY'], achievement: 'WRONG FUEL' },
   { name: 'MANUAL', tokens: ['KeyM', 'KeyA', 'KeyN', 'KeyU', 'KeyA', 'KeyL'], achievement: 'RTFM' },
 ];

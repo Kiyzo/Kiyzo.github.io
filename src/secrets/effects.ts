@@ -78,10 +78,10 @@ export function applyCode(code: SecretCode, deps: EffectDeps): void {
       overlay('PHOBIA FORGE', 'Тизер: студия собирает новый страшный проект.', { href: 'https://phobiaforge.ru', label: 'phobiaforge.ru ↗' });
       break;
     case 'SLEEP':
-      overlay('404: sleep schedule not found', 'Кофеин: ∞. Режим NIGHT SHIFT включён.');
+      overlay('404: sleep schedule not found', 'Энергетики: ∞. Режим NIGHT SHIFT включён.');
       break;
-    case 'COFFEE':
-      overlay('ERROR', 'this console runs on energy drinks');
+    case 'ENERGY':
+      overlay('ERROR', 'пульт работает на энергетиках');
       break;
     case 'MANUAL':
       window.location.assign('/manual/');

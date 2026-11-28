@@ -27,8 +27,9 @@ float hash21(vec2 p) {
 }
 void main() {
   vec2 uv = vUv;
-  float h = hash21(floor(uv * 240.0));
-  vec2 i = floor(uv * 3.2), f = fract(uv * 3.2);
+  float h = hash21(floor(uv * 240.0) + vec2(floor(uTime * 10.0)));
+  vec2 drift = vec2(uTime * 0.18, uTime * 0.12);
+  vec2 i = floor(uv * 3.2 + drift), f = fract(uv * 3.2 + drift);
   vec2 u = f * f * (3.0 - 2.0 * f);
   float a = hash21(i), b = hash21(i + vec2(1.0, 0.0));
   float c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));

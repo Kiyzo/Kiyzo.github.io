@@ -44,7 +44,7 @@ test('six overlay codes are recognised', async ({ page }) => {
     [['c', 'a', 't'], 'CAT'],
     [['f', 'o', 'r', 'g', 'e'], 'FORGE'],
     [['s', 'l', 'e', 'e', 'p'], 'SLEEP'],
-    [['c', 'o', 'f', 'f', 'e', 'e'], 'COFFEE'],
+    [['e', 'n', 'e', 'r', 'g', 'y'], 'ENERGY'],
   ];
   for (const [keys, name] of sequences) {
     await press(page, keys);

@@ -67,9 +67,11 @@ void main() {
              + vec2(float(layer) * 13.7, float(layer) * 7.3);
     float value;
     if (layer == 0) {
-      value = hash21(floor(p * 240.0));
+      // Film-grain style refresh at 10 Hz so the Random layer is visibly alive.
+      value = hash21(floor(p * 240.0) + vec2(floor(uTime * 10.0)));
     } else if (layer == 1) {
-      value = perlin(p * 3.2);
+      // Time drifts the gradient field instead of freezing it.
+      value = perlin(p * 3.2 + vec2(uTime * 0.18, uTime * 0.12));
     } else {
       value = 1.0 - smoothstep(0.05, 0.95, voronoi(p * 4.5, uTime));
     }
