@@ -4,5 +4,5 @@
   page: https://github.com/Kiyzo/noise-texture
 - id: orm-packer
   name: ORM Packer
-  source: https://api.github.com/repos/Kiyzo/orm-packer/releases/latest
+  source: https://github.com/Kiyzo/orm-packer
   page: https://github.com/Kiyzo/orm-packer

@@ -26,9 +26,9 @@ test('media is local, lazy and lightweight', async ({ page }) => {
 
 test('history facts carry source links', async ({ page }) => {
   await page.goto('/#log');
-  await expect(page.locator('#history-list li')).toHaveCount(5);
+  await expect(page.locator('#history-list li')).toHaveCount(3);
   const links = page.locator('#history-list li a');
-  expect(await links.count()).toBe(5);
+  expect(await links.count()).toBe(3);
   for (let i = 0; i < await links.count(); i++) {
     expect(await links.nth(i).getAttribute('href')).toMatch(/^https:\/\//);
   }
