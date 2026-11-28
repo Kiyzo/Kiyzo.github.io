@@ -1,0 +1,19 @@
+@font-face {
+  font-family: 'Signal';
+  src: url('/fonts/signal-variable.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --void: #07080b;
+  --panel: #101319;
+  --amber: #ff6a00;
+  --text: #e8eaf0;
+  --dim: #a7adba;
+  --line: #2a303c;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --sans: 'Signal', Arial, sans-serif;
+  color-scheme: dark;
+}

@@ -1,0 +1,307 @@
+import type { RendererMode, SignalState } from '../core/types';
+import noiseFrag from './noise.frag.glsl?raw';
+import crtFrag from './crt.frag.glsl?raw';
+import quadVert from './quad.vert.glsl?raw';
+
+const VERT1 = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const FRAG1 = `
+precision mediump float;
+varying vec2 vUv;
+uniform vec2 uRes;
+uniform float uTime;
+void main() {
+  float h = fract(sin(dot(floor(vUv * vec2(90.0, 60.0)), vec2(12.9898, 78.233))) * 43758.5453);
+  gl_FragColor = vec4(vec3(0.027, 0.031, 0.043) + h * 0.024, 1.0);
+}`;
+
+interface ProgramA {
+  program: WebGLProgram;
+  uRes: WebGLUniformLocation | null;
+  uTime: WebGLUniformLocation | null;
+  uWeight: WebGLUniformLocation | null;
+  uScale: WebGLUniformLocation | null;
+  uOffset: WebGLUniformLocation | null;
+}
+
+interface ProgramB {
+  program: WebGLProgram;
+  uNoise: WebGLUniformLocation | null;
+  uSignal: WebGLUniformLocation | null;
+  uBurst: WebGLUniformLocation | null;
+  uPalette: WebGLUniformLocation | null;
+  uReduced: WebGLUniformLocation | null;
+  uRes: WebGLUniformLocation | null;
+}
+
+interface Resources {
+  a: ProgramA;
+  b: ProgramB;
+  fbo: WebGLFramebuffer;
+  texture: WebGLTexture;
+}
+
+export interface Renderer {
+  mode(): RendererMode;
+  fps(): number;
+  layers(): number;
+  resize(): void;
+  render(timeSec: number, state: SignalState): void;
+  burst(): void;
+  dispose(): void;
+}
+
+function compile(gl: WebGL2RenderingContext | WebGLRenderingContext, type: number, source: string): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function link(gl: WebGL2RenderingContext | WebGLRenderingContext, vs: string, fs: string): WebGLProgram | null {
+  const v = compile(gl, gl.VERTEX_SHADER, vs);
+  const f = compile(gl, gl.FRAGMENT_SHADER, fs);
+  if (!v || !f) return null;
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, v);
+  gl.attachShader(program, f);
+  gl.linkProgram(program);
+  gl.deleteShader(v);
+  gl.deleteShader(f);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
+export function createRenderer(canvas: HTMLCanvasElement): Renderer {
+  let gl2: WebGL2RenderingContext | null = null;
+  let gl1: WebGLRenderingContext | null = null;
+  let resources: Resources | null = null;
+  let quad: WebGLBuffer | null = null;
+  let quadLoc = 0;
+  let rtWidth = 1;
+  let rtHeight = 1;
+  let cssWidth = 1;
+  let cssHeight = 1;
+  let emaFps = 60;
+  let lastFrame = 0;
+  let lastBurst = -10_000;
+  let burstEnd = -10_000;
+  let lost = false;
+  let disposed = false;
+  let layerCount = 3;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const mode = (): RendererMode => (gl2 ? 'webgl2' : gl1 ? 'webgl1' : 'css');
+
+  function makeResources(gl: WebGL2RenderingContext): Resources | null {
+    const pa = link(gl, quadVert, noiseFrag);
+    const pb = link(gl, quadVert, crtFrag);
+    if (!pa || !pb) return null;
+    const texture = gl.createTexture();
+    const fbo = gl.createFramebuffer();
+    if (!texture || !fbo) return null;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return {
+      a: {
+        program: pa,
+        uRes: gl.getUniformLocation(pa, 'uRes'),
+        uTime: gl.getUniformLocation(pa, 'uTime'),
+        uWeight: gl.getUniformLocation(pa, 'uWeight'),
+        uScale: gl.getUniformLocation(pa, 'uScale'),
+        uOffset: gl.getUniformLocation(pa, 'uOffset'),
+      },
+      b: {
+        program: pb,
+        uNoise: gl.getUniformLocation(pb, 'uNoise'),
+        uSignal: gl.getUniformLocation(pb, 'uSignal'),
+        uBurst: gl.getUniformLocation(pb, 'uBurst'),
+        uPalette: gl.getUniformLocation(pb, 'uPalette[0]'),
+        uReduced: gl.getUniformLocation(pb, 'uReduced'),
+        uRes: gl.getUniformLocation(pb, 'uRes'),
+      },
+      fbo,
+      texture,
+    };
+  }
+
+  function init(): void {
+    resources = null;
+    quad = null;
+    let context: WebGL2RenderingContext | WebGLRenderingContext | null = null;
+    try {
+      context = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+      if (context) gl2 = context as WebGL2RenderingContext;
+      else {
+        context = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
+        if (context) gl1 = context as WebGLRenderingContext;
+      }
+    } catch {
+      context = null;
+    }
+    if (!context) {
+      document.documentElement.classList.add('no-webgl');
+      return;
+    }
+    document.documentElement.classList.remove('no-webgl');
+    if (gl2) {
+      resources = makeResources(gl2);
+      if (!resources) {
+        gl2 = null;
+        gl1 = context as unknown as WebGLRenderingContext;
+      }
+    }
+    if (gl1) {
+      const program = link(gl1, VERT1, FRAG1);
+      quad = gl1.createBuffer();
+      if (program && quad) {
+        gl1.bindBuffer(gl1.ARRAY_BUFFER, quad);
+        gl1.bufferData(gl1.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl1.STATIC_DRAW);
+        quadLoc = gl1.getAttribLocation(program, 'aPos');
+        resources = {
+          a: { program, uRes: gl1.getUniformLocation(program, 'uRes'), uTime: gl1.getUniformLocation(program, 'uTime'), uWeight: null, uScale: null, uOffset: null },
+          b: { program, uNoise: null, uSignal: null, uBurst: null, uPalette: null, uReduced: null, uRes: null },
+          fbo: null as unknown as WebGLFramebuffer,
+          texture: null as unknown as WebGLTexture,
+        };
+      } else {
+        gl1 = null;
+      }
+    }
+    resize();
+  }
+
+  function resize(): void {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    cssWidth = Math.max(1, canvas.clientWidth || window.innerWidth);
+    cssHeight = Math.max(1, canvas.clientHeight || window.innerHeight);
+    const w = Math.max(2, Math.round(cssWidth * dpr));
+    const h = Math.max(2, Math.round(cssHeight * dpr));
+    canvas.width = w;
+    canvas.height = h;
+    rtWidth = Math.max(2, Math.round(w * 0.65));
+    rtHeight = Math.max(2, Math.round(h * 0.65));
+    const gl = gl2 ?? gl1;
+    if (!gl || !resources) return;
+    if (gl2) {
+      gl2.bindTexture(gl2.TEXTURE_2D, resources.texture);
+      gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.RGBA, rtWidth, rtHeight, 0, gl2.RGBA, gl2.UNSIGNED_BYTE, null);
+      gl2.bindFramebuffer(gl2.FRAMEBUFFER, resources.fbo);
+      gl2.framebufferTexture2D(gl2.FRAMEBUFFER, gl2.COLOR_ATTACHMENT0, gl2.TEXTURE_2D, resources.texture, 0);
+      gl2.bindFramebuffer(gl2.FRAMEBUFFER, null);
+    }
+  }
+
+  function setU(gl: WebGLRenderingContext | WebGL2RenderingContext, loc: WebGLUniformLocation | null, value: number): void {
+    if (loc) gl.uniform1f(loc, value);
+  }
+
+  function render(timeSec: number, state: SignalState): void {
+    const now = performance.now();
+    if (lastFrame > 0 && now > lastFrame) {
+      const instant = 1000 / (now - lastFrame);
+      emaFps = emaFps * 0.9 + Math.min(240, instant) * 0.1;
+    }
+    lastFrame = now;
+    const mobile = window.matchMedia('(max-width: 640px)').matches;
+    layerCount = state.perf === 'low' ? 1 : mobile ? 2 : 3;
+    if (lost || disposed) return;
+    const gl = gl2 ?? gl1;
+    if (!gl || !resources) return;
+    if (canvas.width !== Math.max(2, Math.round(cssWidth * Math.min(window.devicePixelRatio || 1, 1.5)))) resize();
+
+    const signal = Math.max(0, Math.min(1, state.signal / 100));
+    const burst = Math.min(1, Math.max(0, (burstEnd - now) / 300));
+    const reducedValue = reduced.matches ? 1 : 0;
+
+    if (gl2) {
+      const { a, b } = resources;
+      gl2.bindFramebuffer(gl2.FRAMEBUFFER, resources.fbo);
+      gl2.viewport(0, 0, rtWidth, rtHeight);
+      gl2.useProgram(a.program);
+      if (a.uRes) gl2.uniform2f(a.uRes, rtWidth, rtHeight);
+      setU(gl2, a.uTime, timeSec);
+      if (a.uWeight) gl2.uniform3f(a.uWeight, state.weights.random, state.weights.perlin, state.weights.voronoi);
+      if (a.uScale) gl2.uniform3f(a.uScale, state.scale[0], state.scale[1], state.scale[2]);
+      if (a.uOffset) gl2.uniform2f(a.uOffset, state.offset[0], state.offset[1]);
+      gl2.drawArrays(gl2.TRIANGLES, 0, 3);
+
+      gl2.bindFramebuffer(gl2.FRAMEBUFFER, null);
+      gl2.viewport(0, 0, canvas.width, canvas.height);
+      gl2.useProgram(b.program);
+      gl2.activeTexture(gl2.TEXTURE0);
+      gl2.bindTexture(gl2.TEXTURE_2D, resources.texture);
+      if (b.uNoise) gl2.uniform1i(b.uNoise, 0);
+      setU(gl2, b.uSignal, signal);
+      setU(gl2, b.uBurst, burst * (1 - reducedValue));
+      if (b.uPalette) gl2.uniform3fv(b.uPalette, new Float32Array([0.027, 0.031, 0.043, 0.06, 0.07, 0.09, 1, 0.416, 0]));
+      setU(gl2, b.uReduced, reducedValue);
+      if (b.uRes) gl2.uniform2f(b.uRes, canvas.width, canvas.height);
+      gl2.drawArrays(gl2.TRIANGLES, 0, 3);
+    } else if (gl1) {
+      gl1.viewport(0, 0, canvas.width, canvas.height);
+      gl1.useProgram(resources.a.program);
+      gl1.bindBuffer(gl1.ARRAY_BUFFER, quad);
+      gl1.enableVertexAttribArray(quadLoc);
+      gl1.vertexAttribPointer(quadLoc, 2, gl1.FLOAT, false, 0, 0);
+      if (resources.a.uRes) gl1.uniform2f(resources.a.uRes, canvas.width, canvas.height);
+      setU(gl1, resources.a.uTime, timeSec);
+      gl1.drawArrays(gl1.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+
+  function onLost(event: Event): void {
+    event.preventDefault();
+    lost = true;
+    resources = null;
+  }
+
+  function onRestored(): void {
+    lost = false;
+    init();
+  }
+
+  canvas.addEventListener('webglcontextlost', onLost, false);
+  canvas.addEventListener('webglcontextrestored', onRestored, false);
+  window.addEventListener('resize', resize, { passive: true });
+  init();
+
+  return {
+    mode,
+    fps: () => emaFps,
+    layers: () => layerCount,
+    resize,
+    render,
+    burst: () => {
+      if (reduced.matches) return;
+      const now = performance.now();
+      if (now - lastBurst < 2000) return;
+      lastBurst = now;
+      burstEnd = now + 300;
+    },
+    dispose: () => {
+      disposed = true;
+      canvas.removeEventListener('webglcontextlost', onLost, false);
+      canvas.removeEventListener('webglcontextrestored', onRestored, false);
+      window.removeEventListener('resize', resize);
+    },
+  };
+}

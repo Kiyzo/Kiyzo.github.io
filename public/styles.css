@@ -1,0 +1,17 @@
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: #07080b;
+  color: #e8eaf0;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+main { max-width: 640px; }
+.eyebrow { color: #ff6a00; font-size: 12px; letter-spacing: 0.16em; }
+h1 { font-size: clamp(36px, 10vw, 80px); margin: 12px 0; }
+p { color: #a7adba; }
+a { color: #ff6a00; }

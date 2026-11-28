@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Запуск Dota 2 — KIYZO // SIGNAL</title>
+  <meta name="description" content="Старый лаунчер Dota 2 с реальным онлайном из локальной телеметрии.">
+  <link rel="canonical" href="https://kiyzo.github.io/dota/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <meta name="robots" content="index, follow">
+</head>
+<body>
+  <main class="background-container">
+    <div class="steam-data-overlay">
+      <div class="game-info">
+        <h1>Dota 2 Launcher</h1>
+        <div class="game-stats">
+          <div class="stat">
+            <span class="stat-value" id="current-players">SIGNAL LOST</span>
+            <span class="stat-label">Игроков онлайн</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="peak-today">SIGNAL LOST</span>
+            <span class="stat-label" id="peak-label">ПИК (наш замер)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="launch-button-container">
+      <a id="launch-button" class="launch-button" href="steam://rungameid/570">
+        <span class="button-text">ЗАПУСТИТЬ DOTA 2</span>
+        <span class="button-glow"></span>
+      </a>
+    </div>
+    <nav class="dota-nav">
+      <a href="/">◀ НА ПУЛЬТ</a>
+      <a href="/manual/">SERVICE MANUAL</a>
+    </nav>
+  </main>
+  <script type="module" src="./script.js"></script>
+</body>
+</html>
