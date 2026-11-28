@@ -206,6 +206,10 @@ export function initConsole(options: ConsoleDeps): void {
   deps.renderer.setPalette(BASE_PARAMS.palette);
 }
 
+export function showChannel(index: number): void {
+  setChannel(index);
+}
+
 /** Called from the animation loop: advances the 2.0 s preset transition. */
 export function updateConsole(now: number): void {
   if (!transition) return;

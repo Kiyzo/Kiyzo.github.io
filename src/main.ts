@@ -1,21 +1,59 @@
 import './styles/tokens.css';
 import './styles/console.css';
-import { getState } from './core/store';
+import { getState, patch } from './core/store';
 import { isStale, loadTelemetry, telemetry, telemetryAgeMin } from './core/telemetry';
 import { RU } from './core/strings.ru';
 import { installDebugBridge } from './dev/debug';
 import { createRenderer } from './gfx/renderer';
-import { initConsole, updateConsole } from './ui/console';
+import { initConsole, showChannel, updateConsole } from './ui/console';
 import { renderChannels, studioArchive } from './ui/channels';
+import { createAudioEngine } from './ui/audio';
+import { CODES } from './secrets/codes';
+import { Matcher } from './secrets/matcher';
+import { applyCode } from './secrets/effects';
+import { initDpad } from './secrets/dpad';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#signal-canvas');
 if (!canvas) throw new Error('Signal canvas is missing');
 
 const renderer = createRenderer(canvas);
+const audio = createAudioEngine();
 const startedAt = performance.now();
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-initConsole({ renderer });
+const matcher = new Matcher(CODES, (code) => {
+  applyCode(code, {
+    renderer,
+    audio,
+    telemetryJson: () => (telemetry() ? JSON.stringify(telemetry(), null, 2) : null),
+    showChannel,
+    reduced,
+  });
+  audio.click();
+});
+
+initConsole({ renderer, onToken: (token) => matcher.push(token) });
+initDpad((token) => matcher.push(token));
 renderChannels();
+
+const audioButton = document.querySelector<HTMLButtonElement>('#btn-audio');
+function paintAudio(): void {
+  if (!audioButton) return;
+  const enabled = getState().audio;
+  audioButton.textContent = !enabled
+    ? RU.audioOff
+    : audio.count() === 0
+      ? RU.audioReady
+      : RU.audioOn;
+}
+audioButton?.addEventListener('click', () => {
+  const enabled = audio.toggle();
+  patch({ audio: enabled });
+  paintAudio();
+});
+window.addEventListener('pointerdown', () => audio.enableFromGesture(), { once: true });
+document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
+paintAudio();
 
 const ledFps = document.querySelector<HTMLElement>('#led-fps');
 const ledLayers = document.querySelector<HTMLElement>('#led-layers');
@@ -43,6 +81,7 @@ function frame(now: number): void {
   if (!document.hidden) renderer.render(now / 1000, getState());
   if (now - lastLed > 250) {
     paintLeds();
+    paintAudio();
     lastLed = now;
   }
   requestAnimationFrame(frame);
@@ -59,7 +98,7 @@ installDebugBridge({
   fps: () => renderer.fps(),
   layers: () => renderer.layers(),
   burst: () => renderer.burst(),
-  audioContexts: () => 0,
-  codesFound: () => [],
+  audioContexts: () => audio.count(),
+  codesFound: () => [...getState().codesFound],
   telemetryAgeMin,
 });
