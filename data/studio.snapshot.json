@@ -1,6 +1,6 @@
 {
   "stale": false,
-  "fetchedAt": "2026-12-24T11:38:54.386Z",
+  "fetchedAt": "2026-12-24T18:52:56.166Z",
   "source": "https://phobiaforge.ru",
   "projects": [
     {
@@ -71,7 +71,7 @@
       ],
       "changelog": [],
       "source": "https://phobiaforge.ru/projects/catty-oops",
-      "fetchedAt": "2026-12-24T11:38:54.383Z"
+      "fetchedAt": "2026-12-24T18:52:56.162Z"
     },
     {
       "id": "sewerage",
@@ -139,7 +139,7 @@
       ],
       "changelog": [],
       "source": "https://phobiaforge.ru/projects/sewerage",
-      "fetchedAt": "2026-12-24T11:38:54.385Z"
+      "fetchedAt": "2026-12-24T18:52:56.164Z"
     }
   ]
 }
